@@ -45,10 +45,17 @@ After `uip extension init`, a passing `uip extension validate` prints `GateLibra
 
 #### TypeScript function
 
+Check `npm config get @uipath:registry` first. If your user settings point to a private registry, the generated lockfile can fail validation even when the SDK version is correct. For a new public extension on macOS or Linux, replace the first command below with `npm_config_userconfig=/dev/null npm_config_registry=https://registry.npmjs.org/ uip function new <name> --language ts`. This ignores your user npm settings for that command only. Use it where direct access to public npm is allowed.
+
 ```sh
 uip function new <name> --language ts
 cd <name>
 uip extension init --id <publisher>.<name> --yes --path .
+```
+
+Check `license` in `uipath-extensions.json`. Add the full text of that license to a file named `LICENSE` at the node root if it is missing. For the default `Apache-2.0`, you can copy [the repository license](../LICENSE). With gate library 0.1.37, a missing file fails the `license-file` check.
+
+```sh
 uip extension validate --path .
 ```
 
@@ -400,7 +407,7 @@ The gate starts after the CI workflow succeeds on your pull request (`.github/wo
 
 The `pack` job of CI packs your folder into the artifact `node-pack` (`node.nupkg` and `files.txt`). The gate reads that artifact from the CI run that started it. A pull request whose CI run has no `node-pack` artifact fails the `gate` job, and the report says the job did not finish.
 
-The `node-tests` job of CI runs the tests of your function node. It installs your lockfile and runs `npm test` in your folder, with no token. Give `package.json` a `test` script to have your tests run, because a node without one is not tested. A failing test fails the CI run, so the gate does not start. Agent, Python function and connector nodes run no tests here.
+The `node-tests` job runs without a token. For TypeScript functions it installs the lockfile and runs the `test` script. Python functions execute top-level `test_*.py` and `*_test.py` as scripts. The pack job leaves those Python Function test scripts out of the runtime package. Python agents with discovered tests run pytest. Connector JavaScript is checked for syntax. See [Testability](TESTABILITY.md) for the checks and their limits.
 
 A pull request that only yanks or blocks versions skips the gate. It must change only the `registration.yaml` in your node folder, and each changed entry may only move from `listed` to `yanked` or `blocked`, or from `yanked` to `blocked` (`scripts/select.ts::onlyMovesStatus`). A move back toward `listed`, a new entry, a changed field and a changed source file all run the gate or are rejected. The version range check, the base registration check and the maintainer check (a listed maintainer or a repository writer) still run, and CI still packs the folder and runs the tests of a function node. The `validate` status then reads "No node source changed, nothing to gate." That means the gate was skipped, not that it passed.
 
