@@ -1,0 +1,16 @@
+{
+  "schema": 2,
+  "license": "Apache-2.0",
+  "display": {
+    "label": "Cron Parser",
+    "description": "Explain a numeric five-field cron schedule and preview the next runs in UTC.",
+    "icon": "assets/icon.png"
+  },
+  "tags": ["cron", "schedule", "time"],
+  "operations": [
+    {
+      "name": "parseCron",
+      "description": "Explain a five-field cron schedule and list its upcoming runs in UTC."
+    }
+  ]
+}

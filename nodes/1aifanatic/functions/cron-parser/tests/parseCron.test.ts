@@ -1,0 +1,109 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import operation, { parseCron } from "../functions/parseCron.ts";
+
+const dir = join(import.meta.dirname, "..", "fixtures");
+for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
+  it(file, () => {
+    const fixture = JSON.parse(readFileSync(join(dir, file), "utf8"));
+    expect(fixture.operation).toBe(operation.name);
+    if (file.endsWith(".fault.json")) {
+      expect(() => parseCron(fixture.input)).toThrow("Count must be");
+    } else {
+      expect(parseCron(fixture.input)).toEqual(fixture.output);
+    }
+  });
+}
+
+const after = "2026-01-01T00:00:00Z";
+it("sorts and deduplicates ranges, steps and lists across midnight", () => {
+  expect(
+    parseCron({
+      expression: "15,0-45/15 23,0 * * *",
+      after: "2026-12-31T23:30:00.001Z",
+    }).nextRuns,
+  ).toEqual([
+    "2026-12-31T23:45:00.000Z",
+    "2027-01-01T00:00:00.000Z",
+    "2027-01-01T00:15:00.000Z",
+  ]);
+});
+it("counts from the start of each field", () => {
+  expect(parseCron({ expression: "*/30 */2 * * *", after }).nextRuns).toEqual([
+    "2026-01-01T00:30:00.000Z",
+    "2026-01-01T02:00:00.000Z",
+    "2026-01-01T02:30:00.000Z",
+  ]);
+});
+it("interprets both 0 and 7 as Sunday", () => {
+  expect(parseCron({ expression: "0 0 * * 0,7", after, count: 2 })).toEqual({
+    description: "At 00:00 UTC on Sun.",
+    nextRuns: ["2026-01-04T00:00:00.000Z", "2026-01-11T00:00:00.000Z"],
+  });
+});
+it("matches either restricted day field, within the selected month", () => {
+  expect(parseCron({ expression: "0 0 1 2 1", after, count: 2 })).toEqual({
+    description: "At 00:00 UTC on day 1 of the month or Mon in Feb.",
+    nextRuns: ["2026-02-01T00:00:00.000Z", "2026-02-02T00:00:00.000Z"],
+  });
+});
+it("combines a wildcard day step with a weekday", () => {
+  expect(
+    parseCron({ expression: "0 0 */2 * 1", after, count: 2 }).nextRuns,
+  ).toEqual(["2026-01-05T00:00:00.000Z", "2026-01-19T00:00:00.000Z"]);
+});
+it("skips the non-leap century", () => {
+  const result = parseCron({
+    expression: "0 0 29 2 *",
+    after: "2096-02-29T00:00:00Z",
+    count: 10,
+  });
+  expect(result.nextRuns).toHaveLength(10);
+  expect(result.nextRuns[0]).toBe("2104-02-29T00:00:00.000Z");
+});
+it("terminates for impossible dates", () => {
+  expect(() => parseCron({ expression: "0 0 31 2 *", after })).toThrow(
+    "too few matching dates",
+  );
+});
+it("does not return extended years", () => {
+  expect(() =>
+    parseCron({ expression: "* * * * *", after: "9999-12-31T23:59:00Z" }),
+  ).toThrow("too few matching dates");
+});
+it.each([
+  "0 0 * *",
+  "0 0 0 * * *",
+  "60 0 * * *",
+  "0 24 * * *",
+  "0 0 0 * *",
+  "0 0 * 13 *",
+  "0 0 * * 8",
+  "1-0 * * * *",
+  "*/0 * * * *",
+  "*/-2 * * * *",
+  "1,,2 * * * *",
+  "0 0 * * MON",
+  "*-2 * * * *",
+  "5/3 * * * *",
+  "*".repeat(257),
+])("rejects %s", (expression) => {
+  expect(() => parseCron({ expression, after })).toThrow();
+});
+it.each([
+  "2026-02-29T00:00:00Z",
+  "2026-01-01T24:00:00Z",
+  "2026-01-01T00:00:00",
+  "2026-01-01T00:00:00+05:00",
+  "2026-01-01T00:60:00Z",
+])("rejects invalid or non-UTC date %s", (invalid) => {
+  expect(() => parseCron({ expression: "* * * * *", after: invalid })).toThrow(
+    "UTC date",
+  );
+});
+it.each([1.5, 11, -1])("rejects count %i", (count) => {
+  expect(() => parseCron({ expression: "* * * * *", after, count })).toThrow(
+    "Count must be",
+  );
+});
