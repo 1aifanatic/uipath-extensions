@@ -1,0 +1,10 @@
+{
+  "operation": "validateRoutingNumber",
+  "input": {
+    "routingNumber": "012345673"
+  },
+  "output": {
+    "valid": false,
+    "reason": "INVALID_CHECKSUM"
+  }
+}
