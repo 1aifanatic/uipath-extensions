@@ -3,6 +3,13 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import operation, { addBusinessDays } from "../functions/addBusinessDays.ts";
 
+const ctx = {
+  user: null,
+  robot: null,
+  platform: null,
+  params: {},
+  headers: {},
+};
 const fixtures = join(import.meta.dirname, "../fixtures");
 for (const file of readdirSync(fixtures).filter((name) =>
   name.endsWith(".json"),
@@ -11,11 +18,11 @@ for (const file of readdirSync(fixtures).filter((name) =>
     const fixture = JSON.parse(readFileSync(join(fixtures, file), "utf8"));
     expect(fixture.operation).toBe(operation.name);
     if (file.endsWith(".fault.json")) {
-      expect(() => addBusinessDays(fixture.input)).toThrow(
+      expect(() => operation.handler(fixture.input, ctx)).toThrow(
         /valid calendar date/,
       );
     } else {
-      expect(addBusinessDays(fixture.input)).toEqual(fixture.output);
+      expect(operation.handler(fixture.input, ctx)).toEqual(fixture.output);
     }
   });
 }

@@ -95,16 +95,26 @@ export default defineFunction({
           "Number of business days to add. Use a negative number to count backward or zero to keep the start date.",
       },
       holidays: {
-        type: "array",
-        maxItems: 1000,
-        items: { type: "string", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        anyOf: [
+          {
+            type: "array",
+            maxItems: 1000,
+            items: { type: "string", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+          },
+          { type: "null" },
+        ],
         description:
           "Dates to exclude in YYYY-MM-DD form. Leave empty to use only the weekend rule.",
       },
       weekendDays: {
-        type: "array",
-        maxItems: 6,
-        items: { type: "integer", minimum: 0, maximum: 6 },
+        anyOf: [
+          {
+            type: "array",
+            maxItems: 6,
+            items: { type: "integer", minimum: 0, maximum: 6 },
+          },
+          { type: "null" },
+        ],
         description:
           "Weekdays to skip, from Sunday (0) to Saturday (6). Defaults to [0, 6]. Use [] for no weekends.",
       },

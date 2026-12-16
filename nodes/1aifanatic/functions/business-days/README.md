@@ -32,7 +32,7 @@ The result counts weekends and holidays separately.
 - Omit `weekendDays` for Saturday and Sunday. Supply up to six entries using 0 for Sunday through 6 for Saturday. For example, `[5, 6]` skips Friday and Saturday. Use `[]` for a seven-day workweek.
 - Supply up to 1000 dates in `holidays`. No holidays are assumed. A duplicate holiday counts once. A holiday on a weekend counts only toward `weekendDaysSkipped`.
 
-The input schema checks field types and limits, and the function repeats those checks. It treats a `null` `holidays` or `weekendDays` as omitted. The function reports `INVALID_DATE` for impossible dates, `INVALID_OFFSET` for an invalid day count, `INVALID_WEEKEND` for an invalid workweek, `INVALID_HOLIDAYS` when `holidays` is not a list of up to 1000 dates, and `DATE_OUT_OF_RANGE` when the calculation leaves the supported years.
+The input schema checks field types and limits, and the function repeats those checks. A `null` `holidays` or `weekendDays` passes the schema, and the function treats it as omitted. The function reports `INVALID_DATE` for impossible dates, `INVALID_OFFSET` for an invalid day count, `INVALID_WEEKEND` for an invalid workweek, `INVALID_HOLIDAYS` when `holidays` is not a list of up to 1000 dates, and `DATE_OUT_OF_RANGE` when the calculation leaves the supported years.
 
 ## License
 
