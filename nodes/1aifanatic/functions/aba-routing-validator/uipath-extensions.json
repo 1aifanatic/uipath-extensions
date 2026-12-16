@@ -3,14 +3,14 @@
   "license": "Apache-2.0",
   "display": {
     "label": "ABA Routing Number Validator",
-    "description": "Catch format and checksum errors in US routing numbers without calling a bank directory.",
+    "description": "Catch format, prefix and checksum errors in US routing numbers without calling a bank directory.",
     "icon": "assets/icon.png"
   },
   "tags": ["aba", "routing", "validation", "checksum"],
   "operations": [
     {
       "name": "validateRoutingNumber",
-      "description": "Check a US ABA routing number for nine digits and a valid checksum."
+      "description": "Check a US ABA routing number for nine digits, an issued Federal Reserve prefix and a valid checksum."
     }
   ]
 }

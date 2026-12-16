@@ -20,9 +20,10 @@ Output
 
 | Reason             | Meaning                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------- |
-| `OK`               | The number passes all three checks.                                                         |
+| `OK`               | The number passes all four checks.                                                          |
 | `INVALID_FORMAT`   | The string must contain exactly nine ASCII digits.                                          |
 | `ALL_ZEROS`        | All nine digits are zero.                                                                   |
+| `INVALID_PREFIX`   | The first two digits are not a Federal Reserve prefix: 00 to 12, 21 to 32, 61 to 72 or 80.  |
 | `INVALID_CHECKSUM` | The weighted sum of the digits, using repeating weights 3, 7 and 1, is not divisible by 10. |
 
 Only `OK` returns `valid: true`. A passing result does not establish that the routing number is assigned, that a bank account exists or that a payment will succeed.

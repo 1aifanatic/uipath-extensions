@@ -1,0 +1,10 @@
+{
+  "operation": "validateRoutingNumber",
+  "input": {
+    "routingNumber": "130000006"
+  },
+  "output": {
+    "valid": false,
+    "reason": "INVALID_PREFIX"
+  }
+}

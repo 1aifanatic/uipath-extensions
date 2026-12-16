@@ -36,6 +36,28 @@ it.each([
   });
 });
 
+it("accepts only the Federal Reserve prefixes", async () => {
+  const issued = (prefix: number) =>
+    prefix <= 12 ||
+    (prefix >= 21 && prefix <= 32) ||
+    (prefix >= 61 && prefix <= 72) ||
+    prefix === 80;
+  for (let prefix = 1; prefix < 100; prefix++) {
+    const head = String(prefix).padStart(2, "0");
+    const check =
+      (10 - ((3 * Number(head[0]) + 7 * Number(head[1])) % 10)) % 10;
+    const routingNumber = head + "000000" + check;
+    expect(
+      await operation.handler({ routingNumber }, ctx),
+      routingNumber,
+    ).toEqual(
+      issued(prefix)
+        ? { valid: true, reason: "OK" }
+        : { valid: false, reason: "INVALID_PREFIX" },
+    );
+  }
+});
+
 it("detects a single altered digit in every position", async () => {
   const number = "021000021";
   expect(await operation.handler({ routingNumber: number }, ctx)).toEqual({
