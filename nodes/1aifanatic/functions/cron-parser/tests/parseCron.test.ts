@@ -9,7 +9,9 @@ for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
     const fixture = JSON.parse(readFileSync(join(dir, file), "utf8"));
     expect(fixture.operation).toBe(operation.name);
     if (file.endsWith(".fault.json")) {
-      expect(() => parseCron(fixture.input)).toThrow();
+      expect(() => parseCron(fixture.input)).toThrow(
+        expect.objectContaining(fixture.error),
+      );
     } else {
       expect(parseCron(fixture.input)).toEqual(fixture.output);
     }
@@ -17,6 +19,18 @@ for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
 }
 
 const after = "2026-01-01T00:00:00Z";
+const withCode = (errorCode: string) => expect.objectContaining({ errorCode });
+
+it.each([
+  ["* * * * *", "Every minute of every hour UTC every day."],
+  ["5 * * * *", "At minute 5 of every hour UTC every day."],
+  ["* 9 * * *", "Every minute of hour 9 UTC every day."],
+  ["0,30 9,17 * * *", "At minutes 0, 30 of hours 9, 17 UTC every day."],
+  ["0 0 1,15 1,7 *", "At 00:00 UTC on days 1, 15 of the month in Jan, Jul."],
+  ["0 0 */15 * 1", "At 00:00 UTC on days 1, 16, 31 of the month and Mon."],
+])("describes %s", (expression, description) => {
+  expect(parseCron({ expression, after }).description).toBe(description);
+});
 it("sorts and deduplicates ranges, steps and lists across midnight", () => {
   expect(
     parseCron({
@@ -64,13 +78,13 @@ it("skips the non-leap century", () => {
 });
 it("terminates for impossible dates", () => {
   expect(() => parseCron({ expression: "0 0 31 2 *", after })).toThrow(
-    "too few matching dates",
+    withCode("NO_MATCH"),
   );
 });
 it("does not return extended years", () => {
   expect(() =>
     parseCron({ expression: "* * * * *", after: "9999-12-31T23:59:00Z" }),
-  ).toThrow("too few matching dates");
+  ).toThrow(withCode("NO_MATCH"));
 });
 it.each([
   "0 0 * *",
@@ -93,7 +107,9 @@ it.each([
   "0-30/45 * * * *",
   "*".repeat(257),
 ])("rejects %s", (expression) => {
-  expect(() => parseCron({ expression, after })).toThrow();
+  expect(() => parseCron({ expression, after })).toThrow(
+    withCode("INVALID_CRON"),
+  );
 });
 it.each([
   "2026-02-29T00:00:00Z",
@@ -103,7 +119,7 @@ it.each([
   "2026-01-01T00:60:00Z",
 ])("rejects invalid or non-UTC date %s", (invalid) => {
   expect(() => parseCron({ expression: "* * * * *", after: invalid })).toThrow(
-    "UTC date",
+    withCode("INVALID_AFTER"),
   );
 });
 it("says what other cron tools do with a step larger than its range", () => {
@@ -143,12 +159,12 @@ it("puts the handler's timestamp format in the input schema", () => {
   ]) {
     expect(format.test(value), value).toBe(false);
     expect(() => parseCron({ expression: "* * * * *", after: value })).toThrow(
-      "UTC date",
+      withCode("INVALID_AFTER"),
     );
   }
 });
 it.each([1.5, 11, -1])("rejects count %i", (count) => {
   expect(() => parseCron({ expression: "* * * * *", after, count })).toThrow(
-    "Count must be",
+    withCode("INVALID_COUNT"),
   );
 });
