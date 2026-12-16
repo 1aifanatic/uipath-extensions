@@ -9,7 +9,7 @@ for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
     const fixture = JSON.parse(readFileSync(join(dir, file), "utf8"));
     expect(fixture.operation).toBe(operation.name);
     if (file.endsWith(".fault.json")) {
-      expect(() => parseCron(fixture.input)).toThrow("Count must be");
+      expect(() => parseCron(fixture.input)).toThrow();
     } else {
       expect(parseCron(fixture.input)).toEqual(fixture.output);
     }
@@ -87,6 +87,10 @@ it.each([
   "0 0 * * MON",
   "*-2 * * * *",
   "5/3 * * * *",
+  "*/60 * * * *",
+  "0 */24 * * *",
+  "0 0 */31 * *",
+  "0-30/45 * * * *",
   "*".repeat(257),
 ])("rejects %s", (expression) => {
   expect(() => parseCron({ expression, after })).toThrow();
@@ -101,6 +105,42 @@ it.each([
   expect(() => parseCron({ expression: "* * * * *", after: invalid })).toThrow(
     "UTC date",
   );
+});
+it("names a step that is larger than its range", () => {
+  expect(() => parseCron({ expression: "*/60 * * * *", after })).toThrow(
+    "minute step 60 is larger than its range",
+  );
+});
+it("accepts the largest step that still repeats", () => {
+  expect(parseCron({ expression: "*/59 * * * *", after }).nextRuns).toEqual([
+    "2026-01-01T00:59:00.000Z",
+    "2026-01-01T01:00:00.000Z",
+    "2026-01-01T01:59:00.000Z",
+  ]);
+});
+it("puts the handler's timestamp format in the input schema", () => {
+  const { pattern } = (
+    operation.input as { properties: { after: { pattern: string } } }
+  ).properties.after;
+  const format = new RegExp(pattern);
+  for (const value of ["2026-01-01T00:00:00Z", "2026-12-31T23:30:00.001Z"]) {
+    expect(format.test(value), value).toBe(true);
+    expect(() =>
+      parseCron({ expression: "* * * * *", after: value }),
+    ).not.toThrow();
+  }
+  for (const value of [
+    "tomorrow",
+    "2026-01-01T00:00:00",
+    "2026-01-01T00:00:00+05:00",
+    "2026-01-01 00:00:00Z",
+    "2026-01-01T00:00:00.0001Z",
+  ]) {
+    expect(format.test(value), value).toBe(false);
+    expect(() => parseCron({ expression: "* * * * *", after: value })).toThrow(
+      "UTC date",
+    );
+  }
 });
 it.each([1.5, 11, -1])("rejects count %i", (count) => {
   expect(() => parseCron({ expression: "* * * * *", after, count })).toThrow(

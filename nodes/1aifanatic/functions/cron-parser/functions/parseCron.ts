@@ -40,6 +40,11 @@ function field(raw: string, min: number, max: number, label: string) {
     ) {
       invalid(`Invalid ${label} range or step.`);
     }
+    if (step && stride > last - first) {
+      invalid(
+        `The ${label} step ${stride} is larger than its range, so it would match one value only.`,
+      );
+    }
     for (let n = first; n <= last; n += stride) values.add(n);
   }
   return [...values].sort((a, b) => a - b);
@@ -154,6 +159,7 @@ export default defineFunction({
       after: {
         type: "string",
         maxLength: 24,
+        pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$",
         description:
           "Exclusive UTC start time, for example 2026-01-01T00:00:00Z.",
       },

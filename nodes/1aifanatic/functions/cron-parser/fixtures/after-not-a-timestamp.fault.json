@@ -1,0 +1,7 @@
+{
+  "operation": "parseCron",
+  "input": {
+    "expression": "* * * * *",
+    "after": "tomorrow"
+  }
+}
