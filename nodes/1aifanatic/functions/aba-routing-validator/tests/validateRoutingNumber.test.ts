@@ -42,11 +42,12 @@ it("accepts only the Federal Reserve prefixes", async () => {
     (prefix >= 21 && prefix <= 32) ||
     (prefix >= 61 && prefix <= 72) ||
     prefix === 80;
-  for (let prefix = 1; prefix < 100; prefix++) {
+  for (let prefix = 0; prefix < 100; prefix++) {
     const head = String(prefix).padStart(2, "0");
     const check =
-      (10 - ((3 * Number(head[0]) + 7 * Number(head[1])) % 10)) % 10;
-    const routingNumber = head + "000000" + check;
+      (10 - ((3 * Number(head[0]) + 7 * Number(head[1]) + 1) % 10)) % 10;
+    // The third digit is 1, so prefix 00 does not stop at the ALL_ZEROS check.
+    const routingNumber = `${head}100000${check}`;
     expect(
       await operation.handler({ routingNumber }, ctx),
       routingNumber,
