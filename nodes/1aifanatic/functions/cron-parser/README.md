@@ -1,6 +1,6 @@
 # Cron Parser
 
-Use `parseCron` to preview a schedule before you use it in a workflow. It explains a numeric five-field cron expression and returns the next matching timestamps in UTC. It never starts or schedules jobs.
+Use `parseCron` to preview a schedule before you use it in a workflow. It explains a numeric five-field cron expression and returns the matching timestamps after a given time, in UTC. It never starts or schedules jobs.
 
 ## Example
 

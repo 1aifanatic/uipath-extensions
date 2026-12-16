@@ -145,7 +145,7 @@ export function parseCron({
 export default defineFunction({
   name: "parseCron",
   description:
-    "Explain a five-field cron schedule and list its upcoming runs in UTC.",
+    "Explain a five-field cron schedule and list its runs after the given time, in UTC.",
   input: {
     type: "object",
     properties: {
@@ -168,8 +168,7 @@ export default defineFunction({
         minimum: 1,
         maximum: 10,
         default: 3,
-        description:
-          "Number of future runs to return, from 1 to 10. Defaults to 3.",
+        description: "Number of runs to return, from 1 to 10. Defaults to 3.",
       },
     },
     required: ["expression", "after"],
