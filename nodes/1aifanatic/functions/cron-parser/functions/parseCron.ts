@@ -40,9 +40,9 @@ function field(raw: string, min: number, max: number, label: string) {
     ) {
       invalid(`Invalid ${label} range or step.`);
     }
-    if (step && stride > last - first) {
+    if (stride > 1 && stride > last - first) {
       invalid(
-        `The ${label} step ${stride} is larger than its range, so it would match one value only.`,
+        `The ${label} step ${stride} is larger than its range. Some cron tools accept it and match only the first value, ${first}.`,
       );
     }
     for (let n = first; n <= last; n += stride) values.add(n);

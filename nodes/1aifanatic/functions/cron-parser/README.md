@@ -29,7 +29,7 @@ The preview starts on Monday because it excludes the supplied timestamp.
 - `after` is a UTC timestamp with seconds, an optional fraction of up to three digits, and a trailing `Z`, such as `2026-01-01T00:00:00Z`. The input schema carries the same pattern.
 - `count` is an integer from 1 to 10. It defaults to 3.
 
-Use `*` for all values, commas for lists, and ascending ranges such as `1-5`. Steps apply to wildcards and ranges. For example, `*/15` in the minute field matches 0, 15, 30 and 45. A step larger than its range, such as `*/60` in the minute field, raises `INVALID_CRON`, because it would match one value only. The parser rejects names, aliases, seconds fields and Quartz syntax.
+Use `*` for all values, commas for lists, and ascending ranges such as `1-5`. Steps apply to wildcards and ranges. For example, `*/15` in the minute field matches 0, 15, 30 and 45. A step larger than its range, such as `*/60` in the minute field, raises `INVALID_CRON`, because it is usually a mistake. Some cron tools accept such a step and match only the first value. The parser rejects names, aliases, seconds fields and Quartz syntax.
 
 When both day fields start with a number, either field can match. For example, `0 0 1 * 1` matches the first of each month and every Monday. When either day field starts with `*`, both must match. Overlapping rules produce a single run per minute.
 

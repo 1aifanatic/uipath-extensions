@@ -106,9 +106,14 @@ it.each([
     "UTC date",
   );
 });
-it("names a step that is larger than its range", () => {
-  expect(() => parseCron({ expression: "*/60 * * * *", after })).toThrow(
-    "minute step 60 is larger than its range",
+it("says what other cron tools do with a step larger than its range", () => {
+  expect(() => parseCron({ expression: "10-30/45 * * * *", after })).toThrow(
+    "The minute step 45 is larger than its range. Some cron tools accept it and match only the first value, 10.",
+  );
+});
+it("accepts a step of 1 on a single value", () => {
+  expect(parseCron({ expression: "5-5/1 * * * *", after })).toEqual(
+    parseCron({ expression: "5 * * * *", after }),
   );
 });
 it("accepts the largest step that still repeats", () => {
