@@ -1,0 +1,4 @@
+{
+  "operation": "addBusinessDays",
+  "input": { "startDate": "12/23/2026", "businessDays": 3 }
+}
