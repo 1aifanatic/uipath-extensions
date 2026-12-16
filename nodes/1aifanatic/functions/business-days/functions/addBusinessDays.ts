@@ -18,13 +18,13 @@ function parseDate(value: string): number {
 export function addBusinessDays({
   startDate,
   businessDays,
-  holidays = [],
-  weekendDays = [0, 6],
+  holidays,
+  weekendDays,
 }: {
   startDate: string;
   businessDays: number;
-  holidays?: string[];
-  weekendDays?: number[];
+  holidays?: string[] | null;
+  weekendDays?: number[] | null;
 }) {
   if (!Number.isInteger(businessDays) || Math.abs(businessDays) > 10000) {
     throw new FunctionError(
@@ -32,18 +32,26 @@ export function addBusinessDays({
       { errorCode: "INVALID_OFFSET" },
     );
   }
+  const weekend = weekendDays ?? [0, 6];
   if (
-    weekendDays.length > 6 ||
-    weekendDays.some((day) => !Number.isInteger(day) || day < 0 || day > 6)
+    !Array.isArray(weekend) ||
+    weekend.length > 6 ||
+    weekend.some((day) => !Number.isInteger(day) || day < 0 || day > 6)
   ) {
     throw new FunctionError("Choose up to six weekend days from 0 to 6.", {
       errorCode: "INVALID_WEEKEND",
     });
   }
+  const holidayDates = holidays ?? [];
+  if (!Array.isArray(holidayDates) || holidayDates.length > 1000) {
+    throw new FunctionError("Supply holidays as a list of up to 1000 dates.", {
+      errorCode: "INVALID_HOLIDAYS",
+    });
+  }
   const date = new Date(parseDate(startDate));
-  const excluded = new Set(holidays.map(parseDate));
+  const excluded = new Set(holidayDates.map(parseDate));
   const direction = Math.sign(businessDays);
-  let weekendsSkipped = 0;
+  let weekendDaysSkipped = 0;
   let holidaysSkipped = 0;
 
   for (let remaining = Math.abs(businessDays); remaining > 0; ) {
@@ -53,7 +61,7 @@ export function addBusinessDays({
         errorCode: "DATE_OUT_OF_RANGE",
       });
     }
-    if (weekendDays.includes(date.getUTCDay())) weekendsSkipped++;
+    if (weekend.includes(date.getUTCDay())) weekendDaysSkipped++;
     else if (excluded.has(date.getTime())) holidaysSkipped++;
     else remaining--;
   }
@@ -61,7 +69,7 @@ export function addBusinessDays({
   return {
     resultDate: date.toISOString().slice(0, 10),
     businessDaysAdded: businessDays,
-    weekendsSkipped,
+    weekendDaysSkipped,
     holidaysSkipped,
   };
 }
@@ -115,9 +123,10 @@ export default defineFunction({
         type: "integer",
         description: "Signed number of business days applied.",
       },
-      weekendsSkipped: {
+      weekendDaysSkipped: {
         type: "integer",
-        description: "Number of weekend dates skipped.",
+        description:
+          "Number of weekend days skipped. Skipping one Saturday and Sunday counts 2.",
       },
       holidaysSkipped: {
         type: "integer",
@@ -127,7 +136,7 @@ export default defineFunction({
     required: [
       "resultDate",
       "businessDaysAdded",
-      "weekendsSkipped",
+      "weekendDaysSkipped",
       "holidaysSkipped",
     ],
     additionalProperties: false,

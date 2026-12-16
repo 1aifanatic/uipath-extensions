@@ -8,7 +8,7 @@
   "output": {
     "resultDate": "2024-02-29",
     "businessDaysAdded": -1,
-    "weekendsSkipped": 2,
+    "weekendDaysSkipped": 2,
     "holidaysSkipped": 0
   }
 }
