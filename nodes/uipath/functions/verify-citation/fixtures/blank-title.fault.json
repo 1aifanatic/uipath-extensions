@@ -1,0 +1,7 @@
+{
+  "operation": "verifyCitation",
+  "input": {
+    "title": "   "
+  },
+  "error": "title must not be blank."
+}
