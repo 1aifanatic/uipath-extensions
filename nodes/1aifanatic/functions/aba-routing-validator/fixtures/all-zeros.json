@@ -1,0 +1,10 @@
+{
+  "operation": "validateRoutingNumber",
+  "input": {
+    "routingNumber": "000000000"
+  },
+  "output": {
+    "valid": false,
+    "reason": "ALL_ZEROS"
+  }
+}

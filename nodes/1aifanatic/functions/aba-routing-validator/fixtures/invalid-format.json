@@ -1,0 +1,10 @@
+{
+  "operation": "validateRoutingNumber",
+  "input": {
+    "routingNumber": "01234 672"
+  },
+  "output": {
+    "valid": false,
+    "reason": "INVALID_FORMAT"
+  }
+}

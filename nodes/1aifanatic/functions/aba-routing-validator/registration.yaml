@@ -1,0 +1,11 @@
+id: 1aifanatic/aba-routing-validator
+package: uipath-extensions.1aifanatic.aba-routing-validator
+security_contact: naveen.aifanatic@gmail.com
+approved:
+  - version: 1.0.0
+    status: listed
+    status_reason: null
+    status_date: 2026-12-16
+maintainers:
+  - login: 1aifanatic
+    id: 54518943
