@@ -1,0 +1,14 @@
+{
+  "operation": "addBusinessDays",
+  "input": {
+    "startDate": "2024-03-03",
+    "businessDays": -1,
+    "weekendDays": [5, 6]
+  },
+  "output": {
+    "resultDate": "2024-02-29",
+    "businessDaysAdded": -1,
+    "weekendDaysSkipped": 2,
+    "holidaysSkipped": 0
+  }
+}

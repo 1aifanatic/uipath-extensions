@@ -1,0 +1,22 @@
+{
+  "schema": 2,
+  "license": "Apache-2.0",
+  "display": {
+    "label": "Categorize Transactions",
+    "description": "Sorts bank and card lines into your chart of accounts with an LLM and flags lines to review from checks in code.",
+    "icon": "assets/icon.png"
+  },
+  "tags": [
+    "finance",
+    "accounting",
+    "bookkeeping",
+    "ai",
+    "classification"
+  ],
+  "operations": [
+    {
+      "name": "categorize",
+      "description": "Assigns each CSV line one account from your list, in one model call by default. Flags a line when the model's margin is low, a payee rule disagrees or optional extra passes disagree. The model is less reliable on cryptic payees and on personal versus business lines, so add payee_rules for those payees."
+    }
+  ]
+}
