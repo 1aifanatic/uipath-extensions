@@ -1,0 +1,16 @@
+{
+  "schema": 2,
+  "license": "Apache-2.0",
+  "display": {
+    "label": "Business Day Calculator",
+    "description": "Calculate deadlines and start dates with a custom workweek and holiday calendar.",
+    "icon": "assets/icon.png"
+  },
+  "tags": ["date", "calendar", "workweek", "deadline"],
+  "operations": [
+    {
+      "name": "addBusinessDays",
+      "description": "Move a date forward or backward by a number of business days, skipping weekends and supplied holidays."
+    }
+  ]
+}
