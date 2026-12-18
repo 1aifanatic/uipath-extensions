@@ -1,0 +1,9 @@
+{
+  "operation": "parseCron",
+  "input": {
+    "expression": "* * * * *",
+    "after": "2026-01-01T00:00:00Z",
+    "count": 0
+  },
+  "error": { "errorCode": "INVALID_COUNT" }
+}

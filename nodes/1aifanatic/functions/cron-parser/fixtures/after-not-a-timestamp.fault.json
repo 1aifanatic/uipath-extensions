@@ -1,0 +1,8 @@
+{
+  "operation": "parseCron",
+  "input": {
+    "expression": "* * * * *",
+    "after": "tomorrow"
+  },
+  "error": { "errorCode": "INVALID_AFTER" }
+}
