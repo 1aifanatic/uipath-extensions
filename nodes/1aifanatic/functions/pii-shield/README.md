@@ -50,14 +50,14 @@ The result has `text` set to `Refund the duplicate charge on 4111 1111 1111 1111
 
 ## What it finds
 
-| Type             | Rule                                                                                                                                                                                                     |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EMAIL`          | An address with a local part, `@` and a domain that ends in a top-level domain.                                                                                                                          |
-| `IBAN`           | Capital letters and digits, in one piece or in groups of four, 15 to 34 characters, that pass the ISO 13616 mod 97 check.                                                                                |
-| `CARD`           | 13 to 19 digits, in one group or in groups split by single spaces or hyphens, with a Visa, Mastercard, American Express, Diners Club, Discover, JCB or UnionPay prefix, that pass the Luhn check.        |
-| `US_SSN`         | `123-45-6789` or `123 45 6789`, or nine digits after a label such as `SSN` or `social security number`. Numbers the SSA never issues are skipped: area 000, 666 or 900 to 999, group 00 and serial 0000. |
-| `ACCOUNT_NUMBER` | 4 to 17 digits after a label such as `account`, `acct`, `a/c`, `account number` or `account no.`.                                                                                                        |
-| `PHONE`          | A number that [libphonenumber-js](https://www.npmjs.com/package/libphonenumber-js) reads as valid. A number without `+` and a country code is read for `defaultCountry`, which is `US` when left empty.  |
+| Type             | Rule                                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `EMAIL`          | An address with a local part, `@` and a domain that ends in a top-level domain.                                                                                                                                    |
+| `IBAN`           | Capital letters and digits, in one piece or in groups of four, 15 to 34 characters, that pass the ISO 13616 mod 97 check.                                                                                          |
+| `CARD`           | 13 to 19 digits, in one group or in groups split by single spaces or hyphens, with a Visa, Mastercard, American Express, Diners Club, Discover, JCB or UnionPay prefix, that pass the Luhn check.                  |
+| `US_SSN`         | `123-45-6789` or `123 45 6789`, or nine digits after a label such as `SSN`, `SSN is` or `social security number`. Numbers the SSA never issues are skipped: area 000, 666 or 900 to 999, group 00 and serial 0000. |
+| `ACCOUNT_NUMBER` | 4 to 17 digits after a label such as `account`, `acct`, `a/c`, `account number`, `account no.`, `account is` or `account ending in`.                                                                               |
+| `PHONE`          | A number that [libphonenumber-js](https://www.npmjs.com/package/libphonenumber-js) reads as valid. A number without `+` and a country code is read for `defaultCountry`, which is `US` when left empty.            |
 
 Where two findings overlap, the type higher in the table wins. An email address that holds digits stays one email, not a phone number.
 
@@ -65,7 +65,7 @@ Where two findings overlap, the type higher in the table wins. An email address 
 
 - `operation` is `mask` or `restore`.
 - `text` holds up to 100,000 characters.
-- `mode`, for mask only, is `token` (the default) or `mask`. `token` gives the same value the same token every time it appears, and returns the `tokens` map. `mask` hides each value in place, and it cannot be restored:
+- `mode`, for mask only, is `token` (the default) or `mask`. `token` replaces each value with a token and returns the `tokens` map. The same text gets the same token every time it appears. A value written two ways, such as `123-45-6789` and `123 45 6789`, gets two tokens, so restore puts each back as it was written. `mask` hides each value in place, and it cannot be restored:
   - A number of eight digits or more keeps its last four digits, as in `**** **** **** 1111` and `***-**-6789`. A shorter number is hidden completely.
   - An IBAN keeps its country code and its last four characters.
   - An email address keeps its first character and its domain, as in `j*******@example.com`.
@@ -96,14 +96,14 @@ Add a person or a second check, such as `uipath/guard-text`, where a miss matter
 
 ## Errors
 
-| Code                | Cause                                                                             |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `INVALID_OPERATION` | `operation` is not `mask` or `restore`.                                           |
-| `INVALID_TEXT`      | `text` is not a string or is longer than 100,000 characters.                      |
-| `INVALID_MODE`      | `mode` is not `token` or `mask`.                                                  |
-| `INVALID_TYPES`     | `types` is not a list of the types in the table above.                            |
-| `INVALID_COUNTRY`   | `defaultCountry` is not a supported two-letter country code.                      |
-| `INVALID_TOKENS`    | `tokens` is missing for restore, or is not an object of up to 10,000 text values. |
+| Code                | Cause                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `INVALID_OPERATION` | `operation` is not `mask` or `restore`.                                            |
+| `INVALID_TEXT`      | `text` is not a string or is longer than 100,000 characters.                       |
+| `INVALID_MODE`      | `mode` is not `token` or `mask`.                                                   |
+| `INVALID_TYPES`     | `types` is not a list of the types in the table above.                             |
+| `INVALID_COUNTRY`   | `defaultCountry` is not a supported two-letter country code.                       |
+| `INVALID_TOKENS`    | `tokens` is missing for restore, or is not an object of up to 100,000 text values. |
 
 ## License
 

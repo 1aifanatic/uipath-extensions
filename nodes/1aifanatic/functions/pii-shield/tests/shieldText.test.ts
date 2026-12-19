@@ -37,13 +37,22 @@ const errorCode = async (input: Input) => {
   return "no error";
 };
 
-for (const name of readdirSync(fixtures).filter(
-  (n) => !n.endsWith(".fault.json"),
-)) {
+const faultCodes: Record<string, string> = {
+  "missing-operation.fault.json": "INVALID_OPERATION",
+  "unknown-mode.fault.json": "INVALID_MODE",
+  "unknown-type.fault.json": "INVALID_TYPES",
+};
+
+for (const name of readdirSync(fixtures)) {
   it(`fixture ${name}`, async () => {
     const fixture = JSON.parse(readFileSync(join(fixtures, name), "utf8"));
     expect(operation.name).toBe(fixture.operation);
-    expect(await run(fixture.input)).toEqual(fixture.output);
+    if (name.endsWith(".fault.json")) {
+      expect(faultCodes[name], "expected error code").toBeDefined();
+      expect(await errorCode(fixture.input)).toBe(faultCodes[name]);
+    } else {
+      expect(await run(fixture.input)).toEqual(fixture.output);
+    }
   });
 }
 
@@ -161,6 +170,15 @@ describe("US social security numbers", () => {
       await found("SSN: 123456789, social security number 234567890."),
     ).toEqual(["US_SSN:123456789", "US_SSN:234567890"]);
   });
+
+  it("reads is or was between the label and the number", async () => {
+    expect(
+      await found(
+        "My SSN is 123456789, social security number is 234567890, her SSN was: 345678901.",
+        { types: ["US_SSN"] },
+      ),
+    ).toEqual(["US_SSN:123456789", "US_SSN:234567890", "US_SSN:345678901"]);
+  });
 });
 
 describe("other types", () => {
@@ -174,6 +192,26 @@ describe("other types", () => {
       "ACCOUNT_NUMBER:9876543210",
       "ACCOUNT_NUMBER:4521-8890",
     ]);
+  });
+
+  it("reads filler words between the account label and the number", async () => {
+    expect(
+      await found(
+        "The account ending in 4521, account number is 12345678, acct ends in 9988, account was 7654-3210, a/c ending with 1234.",
+        { types: ["ACCOUNT_NUMBER"] },
+      ),
+    ).toEqual([
+      "ACCOUNT_NUMBER:4521",
+      "ACCOUNT_NUMBER:12345678",
+      "ACCOUNT_NUMBER:9988",
+      "ACCOUNT_NUMBER:7654-3210",
+      "ACCOUNT_NUMBER:1234",
+    ]);
+    expect(
+      await found("The account is overdue by 12 days.", {
+        types: ["ACCOUNT_NUMBER"],
+      }),
+    ).toEqual([]);
   });
 
   it("finds email addresses", async () => {
@@ -216,17 +254,60 @@ describe("other types", () => {
 });
 
 describe("tokens", () => {
-  it("gives the same value the same token", async () => {
+  it("gives the same text the same token", async () => {
     const result = await mask(
-      "SSN 123-45-6789, again 123 45 6789, card 4111111111111111.",
+      "Card 4111111111111111, card 4111111111111111 again, SSN 123-45-6789.",
     );
     expect(result.text).toBe(
-      "SSN [US_SSN_1], again [US_SSN_1], card [CARD_1].",
+      "Card [CARD_1], card [CARD_1] again, SSN [US_SSN_1].",
     );
     expect(result.tokens).toEqual({
-      "[US_SSN_1]": "123-45-6789",
       "[CARD_1]": "4111111111111111",
+      "[US_SSN_1]": "123-45-6789",
     });
+  });
+
+  it("gives a value written two ways two tokens and restores each spelling", async () => {
+    const text =
+      "SSN 123-45-6789, again 123 45 6789. Mail Jane@X.com or jane@x.com.";
+    const masked = await mask(text);
+    expect(masked.text).toBe(
+      "SSN [US_SSN_1], again [US_SSN_2]. Mail [EMAIL_1] or [EMAIL_2].",
+    );
+    const restored = await run({
+      operation: "restore",
+      text: masked.text,
+      tokens: masked.tokens,
+    });
+    expect(restored.text).toBe(text);
+  });
+
+  it("restores with the map of a text that holds 11,000 different values", async () => {
+    const values = Array.from(
+      { length: 11_000 },
+      (_, i) => `${i.toString(36).padStart(3, "0")}@b.io`,
+    );
+    const masked = await mask(values.join(" "), { types: ["EMAIL"] });
+    expect(Object.keys(masked.tokens)).toHaveLength(11_000);
+    const restored = await run({
+      operation: "restore",
+      text: "First [EMAIL_1], last [EMAIL_11000].",
+      tokens: masked.tokens,
+    });
+    expect(restored.text).toBe(`First ${values[0]}, last ${values[10_999]}.`);
+  });
+
+  it("accepts a tokens map of up to 100,000 entries", async () => {
+    const tokens = Object.fromEntries(
+      Array.from({ length: 100_000 }, (_, i) => [`[CARD_${i + 1}]`, "x"]),
+    );
+    expect(
+      (await run({ operation: "restore", text: "[CARD_100000]", tokens })).text,
+    ).toBe("x");
+    const oneMore = { ...tokens, "[CARD_100001]": "x" };
+    expect(
+      await errorCode({ operation: "restore", text: "x", tokens: oneMore }),
+    ).toBe("INVALID_TOKENS");
   });
 
   it("skips a token number that the text already holds", async () => {

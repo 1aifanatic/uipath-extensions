@@ -14,7 +14,6 @@ export interface Finding {
   type: PiiType;
   start: number;
   end: number;
-  key: string;
 }
 
 interface Group {
@@ -53,7 +52,6 @@ function emails(text: string): Finding[] {
     type: "EMAIL",
     start: m.index,
     end: m.index + m[0].length,
-    key: m[0].toLowerCase(),
   }));
 }
 
@@ -71,7 +69,6 @@ function cards(text: string): Finding[] {
     let i = 0;
     while (i < groups.length) {
       let end = -1;
-      let digits = "";
       for (let j = Math.min(groups.length - 1, i + 18); j >= i; j--) {
         const candidate = groups
           .slice(i, j + 1)
@@ -81,7 +78,6 @@ function cards(text: string): Finding[] {
         if (candidate.length < 13) break;
         if (CARD_PREFIX.test(candidate) && luhn(candidate)) {
           end = j;
-          digits = candidate;
           break;
         }
       }
@@ -93,7 +89,6 @@ function cards(text: string): Finding[] {
         type: "CARD",
         start: groups[i].start,
         end: groups[end].end,
-        key: digits,
       });
       i = end + 1;
     }
@@ -122,11 +117,9 @@ function ibans(text: string): Finding[] {
     let i = 0;
     while (i < groups.length) {
       let end = -1;
-      let iban = "";
       const head = groups[i].text;
       if (/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(head) && ibanChecks(head)) {
         end = i;
-        iban = head;
       } else if (/^[A-Z]{2}\d{2}$/.test(head)) {
         for (let j = Math.min(groups.length - 1, i + 8); j > i; j--) {
           const parts = groups.slice(i, j + 1).map((g) => g.text);
@@ -141,7 +134,6 @@ function ibans(text: string): Finding[] {
             ibanChecks(candidate)
           ) {
             end = j;
-            iban = candidate;
             break;
           }
         }
@@ -154,7 +146,6 @@ function ibans(text: string): Finding[] {
         type: "IBAN",
         start: groups[i].start,
         end: groups[end].end,
-        key: iban,
       });
       i = end + 1;
     }
@@ -174,7 +165,7 @@ function ssnOk(area: string, group: string, serial: string): boolean {
 
 const SSN = /(?<![\d-])(\d{3})([- ])(\d{2})\2(\d{4})(?![\d-])/g;
 const SSN_LABELLED =
-  /\b(?:ssn|ss#|social security(?: (?:number|no\.?|#))?)\s*(?:[:#.-]\s*)?(\d{9})(?!\d)/dgi;
+  /\b(?:ssn|ss#|social security(?: (?:number|no\.?|#))?)(?:\s+(?:is|was))?\s*(?:[:#.-]\s*)?(\d{9})(?!\d)/dgi;
 
 function ssns(text: string): Finding[] {
   const found: Finding[] = [];
@@ -184,7 +175,6 @@ function ssns(text: string): Finding[] {
         type: "US_SSN",
         start: m.index,
         end: m.index + m[0].length,
-        key: m[1] + m[3] + m[4],
       });
     }
   }
@@ -192,24 +182,19 @@ function ssns(text: string): Finding[] {
     const digits = m[1];
     const [start, end] = m.indices?.[1] ?? [0, 0];
     if (ssnOk(digits.slice(0, 3), digits.slice(3, 5), digits.slice(5))) {
-      found.push({ type: "US_SSN", start, end, key: digits });
+      found.push({ type: "US_SSN", start, end });
     }
   }
   return found;
 }
 
 const ACCOUNT =
-  /\b(?:account|acct|a\/c)(?:\s+(?:number|num|no\.?|#))?\s*(?:[:#.]\s*)?(\d(?:[ -]?\d){3,16})(?!\d)/dgi;
+  /\b(?:account|acct|a\/c)(?:\s+(?:number|num|no\.?|#))?(?:\s+(?:is|was|ending in|ends in|ending with))?\s*(?:[:#.]\s*)?(\d(?:[ -]?\d){3,16})(?!\d)/dgi;
 
 function accounts(text: string): Finding[] {
   return [...text.matchAll(ACCOUNT)].map((m) => {
     const [start, end] = m.indices?.[1] ?? [0, 0];
-    return {
-      type: "ACCOUNT_NUMBER",
-      start,
-      end,
-      key: m[1].replace(/\D/g, ""),
-    };
+    return { type: "ACCOUNT_NUMBER", start, end };
   });
 }
 
@@ -218,7 +203,6 @@ function phones(text: string, defaultCountry: CountryCode): Finding[] {
     type: "PHONE",
     start: m.startsAt,
     end: m.endsAt,
-    key: m.number.number,
   }));
 }
 

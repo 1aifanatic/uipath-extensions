@@ -3,7 +3,8 @@ import { type CountryCode, isSupportedCountry } from "libphonenumber-js";
 import { detect, mask, type PiiType, TYPES } from "./_detect.ts";
 
 const MAX_TEXT = 100_000;
-const MAX_TOKENS = 10_000;
+// Each token stands for a different non-empty span of the text, so mask never returns more than this.
+const MAX_TOKENS = MAX_TEXT;
 const TOKEN =
   /\[(?:EMAIL|IBAN|CARD|US_SSN|ACCOUNT_NUMBER|PHONE)_[1-9]\d{0,5}\]/g;
 
@@ -66,7 +67,7 @@ function maskText(
     if (style === "mask") {
       replacement = mask(f.type, value);
     } else {
-      const id = `${f.type}:${f.key}`;
+      const id = `${f.type}:${value}`;
       replacement = tokenOf.get(id) ?? "";
       if (!replacement) {
         do {
@@ -139,7 +140,7 @@ export default defineFunction({
           { type: "null" },
         ],
         description:
-          "For mask only. Leave empty for token. token replaces each value with a token such as [CARD_1], the same value always with the same token, and returns the tokens map that restore needs. mask hides the value in place and cannot be restored: numbers of eight digits or more keep their last four digits, an IBAN keeps its country code and last four characters, and an email keeps the first letter and the domain.",
+          "For mask only. Leave empty for token. token replaces each value with a token such as [CARD_1], the same text always with the same token, and returns the tokens map that restore needs. mask hides the value in place and cannot be restored: numbers of eight digits or more keep their last four digits, an IBAN keeps its country code and last four characters, and an email keeps the first letter and the domain.",
       },
       types: {
         anyOf: [
