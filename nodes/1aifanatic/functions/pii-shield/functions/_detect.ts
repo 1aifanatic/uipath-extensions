@@ -189,13 +189,20 @@ function ssns(text: string): Finding[] {
 }
 
 const ACCOUNT =
-  /\b(?:account|acct|a\/c)(?:\s+(?:number|num|no\.?|#))?(?:\s+(?:is|was|ending in|ends in|ending with))?\s*(?:[:#.]\s*)?(\d(?:[ -]?\d){3,16})(?!\d)/dgi;
+  /\b(?:account|acct|a\/c)(\s+(?:number|num|no\.?)|\s*#)?(?:\s+(?:is|was|(ending in|ends in|ending with)))?\s*(?:[:#.]\s*)?(\d(?:[ -]?\d){3,16})(?!\d)/dgi;
 
 function accounts(text: string): Finding[] {
-  return [...text.matchAll(ACCOUNT)].map((m) => {
-    const [start, end] = m.indices?.[1] ?? [0, 0];
-    return { type: "ACCOUNT_NUMBER", start, end };
-  });
+  const found: Finding[] = [];
+  for (const m of text.matchAll(ACCOUNT)) {
+    const [, numberWord, ending, digits] = m;
+    // After a bare "account", four or five digits are often a year or an amount.
+    if (!numberWord && !ending && digits.replace(/\D/g, "").length < 6) {
+      continue;
+    }
+    const [start, end] = m.indices?.[3] ?? [0, 0];
+    found.push({ type: "ACCOUNT_NUMBER", start, end });
+  }
+  return found;
 }
 
 function phones(text: string, defaultCountry: CountryCode): Finding[] {

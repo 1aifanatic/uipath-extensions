@@ -54,8 +54,11 @@ function maskText(
   const wanted = new Set<PiiType>(chosen.length ? chosen : TYPES);
   const found = detect(text, wanted, country as CountryCode);
 
-  const tokens: Record<string, string> = {};
   const existing = new Set(text.match(TOKEN) ?? []);
+  const tokens: Record<string, string> = {};
+  if (style !== "mask") {
+    for (const token of existing) tokens[token] = token;
+  }
   const counters = new Map<PiiType, number>();
   const tokenOf = new Map<string, string>();
   const findings: Finding[] = [];
@@ -224,7 +227,7 @@ export default defineFunction({
         type: "object",
         additionalProperties: { type: "string" },
         description:
-          "For mask in token mode, each token and the original value it stands for. Empty otherwise.",
+          "For mask in token mode, each token and the original value it stands for. A token that the input text already held, such as [CARD_1], stands for itself. Empty otherwise.",
       },
       unknownTokens: {
         type: "array",

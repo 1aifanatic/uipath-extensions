@@ -56,7 +56,7 @@ The result has `text` set to `Refund the duplicate charge on 4111 1111 1111 1111
 | `IBAN`           | Capital letters and digits, in one piece or in groups of four, 15 to 34 characters, that pass the ISO 13616 mod 97 check.                                                                                          |
 | `CARD`           | 13 to 19 digits, in one group or in groups split by single spaces or hyphens, with a Visa, Mastercard, American Express, Diners Club, Discover, JCB or UnionPay prefix, that pass the Luhn check.                  |
 | `US_SSN`         | `123-45-6789` or `123 45 6789`, or nine digits after a label such as `SSN`, `SSN is` or `social security number`. Numbers the SSA never issues are skipped: area 000, 666 or 900 to 999, group 00 and serial 0000. |
-| `ACCOUNT_NUMBER` | 4 to 17 digits after a label such as `account`, `acct`, `a/c`, `account number`, `account no.`, `account is` or `account ending in`.                                                                               |
+| `ACCOUNT_NUMBER` | 6 to 17 digits after a label such as `account`, `acct`, `a/c` or `account is`. 4 to 17 digits after `account number`, `account no.`, `account #` or `account ending in`.                                           |
 | `PHONE`          | A number that [libphonenumber-js](https://www.npmjs.com/package/libphonenumber-js) reads as valid. A number without `+` and a country code is read for `defaultCountry`, which is `US` when left empty.            |
 
 Where two findings overlap, the type higher in the table wins. An email address that holds digits stays one email, not a phone number.
@@ -75,7 +75,7 @@ Where two findings overlap, the type higher in the table wins. An email address 
 
 Every optional input also accepts `null`, which counts as not set.
 
-When the input text already holds something shaped like a token, such as `[CARD_1]`, mask numbers its own tokens past it. Restore then reports that text in `unknownTokens` and leaves it as it was.
+When the input text already holds something shaped like a token, such as `[CARD_1]`, mask numbers its own tokens past it and lists it in `tokens` with itself as the value. Restore then leaves it as it was and does not report it in `unknownTokens`. If that token came from an earlier mask, restore with the newer map first and then with the older one.
 
 ## Keep the token map private
 
@@ -90,7 +90,7 @@ The shield is a set of rules, so it misses what its rules do not describe. Some 
 - IBANs in lowercase
 - card numbers broken by other characters, such as dots
 - national ID numbers other than the US SSN
-- account numbers without a label in front of them
+- account numbers without a label in front of them, or with four or five digits after `account` alone
 
 Add a person or a second check, such as `uipath/guard-text`, where a miss matters. Running the shield first means guard-text's model never sees the values that the shield found.
 

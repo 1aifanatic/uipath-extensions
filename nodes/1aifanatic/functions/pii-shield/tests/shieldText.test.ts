@@ -214,6 +214,27 @@ describe("other types", () => {
     ).toEqual([]);
   });
 
+  it.each([
+    ["Account 2024 annual report", []],
+    ["The account was 20245 dollars short.", []],
+    ["Account: 12345.", []],
+    ["Account 123456 is open.", ["ACCOUNT_NUMBER:123456"]],
+    ["The account is 123456.", ["ACCOUNT_NUMBER:123456"]],
+    ["Account number 45210.", ["ACCOUNT_NUMBER:45210"]],
+    ["Account no. 4521.", ["ACCOUNT_NUMBER:4521"]],
+    ["Acct #4521.", ["ACCOUNT_NUMBER:4521"]],
+    ["Acct#4521.", ["ACCOUNT_NUMBER:4521"]],
+    ["Account ending in 4521.", ["ACCOUNT_NUMBER:4521"]],
+    ["Account number ends in 4521.", ["ACCOUNT_NUMBER:4521"]],
+  ])(
+    "needs six digits after a bare account label: %s",
+    async (text, expected) => {
+      expect(await found(text, { types: ["ACCOUNT_NUMBER"] })).toEqual(
+        expected,
+      );
+    },
+  );
+
   it("finds email addresses", async () => {
     expect(
       await found("Write to jane.doe+billing@example.co.uk, not to a@b."),
@@ -314,13 +335,42 @@ describe("tokens", () => {
     const text = "Template [CARD_1], real card 4111111111111111.";
     const masked = await mask(text);
     expect(masked.text).toBe("Template [CARD_1], real card [CARD_2].");
+    expect(masked.tokens).toEqual({
+      "[CARD_1]": "[CARD_1]",
+      "[CARD_2]": "4111111111111111",
+    });
     const restored = await run({
       operation: "restore",
       text: masked.text,
       tokens: masked.tokens,
     });
     expect(restored.text).toBe(text);
-    expect(restored.unknownTokens).toEqual(["[CARD_1]"]);
+    expect(restored.unknownTokens).toEqual([]);
+    const reply = await run({
+      operation: "restore",
+      text: "Refund [CARD_1], [CARD_2] and [CARD_3].",
+      tokens: masked.tokens,
+    });
+    expect(reply.unknownTokens).toEqual(["[CARD_3]"]);
+    expect((await mask(text, { mode: "mask" })).tokens).toEqual({});
+  });
+
+  it("restores a text masked twice with the newer map and then the older one", async () => {
+    const first = await mask("Card 4111111111111111.");
+    const second = await mask(`${first.text} Now use 5555555555554444.`);
+    expect(second.text).toBe("Card [CARD_1]. Now use [CARD_2].");
+    const inner = await run({
+      operation: "restore",
+      text: second.text,
+      tokens: second.tokens,
+    });
+    const outer = await run({
+      operation: "restore",
+      text: inner.text,
+      tokens: first.tokens,
+    });
+    expect(outer.text).toBe("Card 4111111111111111. Now use 5555555555554444.");
+    expect([...inner.unknownTokens, ...outer.unknownTokens]).toEqual([]);
   });
 
   it("restores every sample text exactly", async () => {
@@ -363,11 +413,11 @@ describe("tokens", () => {
 
 it("masks values in place in mask mode", async () => {
   const result = await mask(
-    "Card 4111 1111 1111 1111, SSN 123-45-6789, GB82 WEST 1234 5698 7654 32, jane.doe@example.com, account 12345.",
+    "Card 4111 1111 1111 1111, SSN 123-45-6789, GB82 WEST 1234 5698 7654 32, jane.doe@example.com, account number 12345.",
     { mode: "mask" },
   );
   expect(result.text).toBe(
-    "Card **** **** **** 1111, SSN ***-**-6789, GB** **** **** **** **54 32, j*******@example.com, account *****.",
+    "Card **** **** **** 1111, SSN ***-**-6789, GB** **** **** **** **54 32, j*******@example.com, account number *****.",
   );
   expect(result.tokens).toEqual({});
 });
@@ -399,6 +449,7 @@ it.each([
 
 it.each([
   ["an account label", "account"],
+  ["an account number label", "account number"],
   ["an SSN label", "ssn"],
 ])(
   "reads %s followed by 99,000 spaces in linear time",
